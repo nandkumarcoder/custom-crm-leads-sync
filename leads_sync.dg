@@ -1,0 +1,88 @@
+// Zoho Creator / Deluge Script to parse email contents and push to Zoho CRM Leads
+void syncInboundEmailLead(string emailSubject, string emailBody, string senderEmail) {
+    
+    // 1. Check if the email subject indicates a new lead form submission
+    if(emailSubject.containsIgnoreCase("New Lead Form") || emailSubject.containsIgnoreCase("Contact Request"))
+    {
+        // Initialize parsing variables
+        leadName = "";
+        leadEmail = "";
+        leadPhone = "";
+        leadCompany = "Individual";
+        leadRequirements = "";
+        
+        // 2. Parse body text line by line
+        lines = emailBody.toList("\n");
+        for each line in lines
+        {
+            if(line.containsIgnoreCase("Name:"))
+            {
+                leadName = line.subString(line.indexOf("Name:") + 5).trim();
+            }
+            else if(line.containsIgnoreCase("Email:"))
+            {
+                leadEmail = line.subString(line.indexOf("Email:") + 6).trim();
+            }
+            else if(line.containsIgnoreCase("Phone:"))
+            {
+                leadPhone = line.subString(line.indexOf("Phone:") + 6).trim();
+            }
+            else if(line.containsIgnoreCase("Company:"))
+            {
+                leadCompany = line.subString(line.indexOf("Company:") + 8).trim();
+            }
+            else if(line.containsIgnoreCase("Requirements:") || line.containsIgnoreCase("Message:"))
+            {
+                leadRequirements = line.subString(line.indexOf("Requirements:") + 13).trim();
+            }
+        }
+        
+        // Fallback to sender's email if no email parsed in body
+        if(leadEmail == "")
+        {
+            leadEmail = senderEmail;
+        }
+        
+        // Split name into First Name and Last Name
+        firstName = "";
+        lastName = "Unknown"; // Last Name is mandatory in Zoho CRM
+        
+        if(leadName != "")
+        {
+            nameParts = leadName.toList(" ");
+            if(nameParts.size() > 1)
+            {
+                firstName = nameParts.get(0);
+                lastName = leadName.subString(leadName.indexOf(" ") + 1).trim();
+            }
+            else 
+            {
+                lastName = leadName;
+            }
+        }
+        
+        // 3. Check if lead already exists in Zoho CRM to avoid duplication
+        searchResult = zoho.crm.searchRecords("Leads", "(Email:equals:" + leadEmail + ")");
+        
+        if(searchResult.size() == 0)
+        {
+            // 4. Create new lead map in Zoho CRM
+            leadMap = Map();
+            leadMap.put("First_Name", firstName);
+            leadMap.put("Last_Name", lastName);
+            leadMap.put("Email", leadEmail);
+            leadMap.put("Phone", leadPhone);
+            leadMap.put("Company", leadCompany);
+            leadMap.put("Description", leadRequirements);
+            leadMap.put("Lead_Source", "Inbound Email Parser");
+            
+            // Push lead record to Zoho CRM
+            createResponse = zoho.crm.createRecord("Leads", leadMap);
+            info "Successfully created lead: " + leadName + " | ID: " + createResponse.get("id");
+        }
+        else
+        {
+            info "Lead with email " + leadEmail + " already exists. Skipping insertion.";
+        }
+    }
+}

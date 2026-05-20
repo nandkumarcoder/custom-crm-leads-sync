@@ -1,0 +1,39 @@
+// Zoho CRM Workflow Trigger Rule Script
+// Triggered on Lead Creation. Context variable: leadId (String)
+void scheduleLeadFollowup(string leadId) {
+    
+    // 1. Fetch Lead Details from CRM
+    leadRecord = zoho.crm.getRecordById("Leads", leadId.toLong());
+    
+    if(leadRecord.get("id") != null)
+    {
+        leadOwner = leadRecord.get("Owner");
+        ownerId = leadOwner.get("id");
+        leadName = leadRecord.get("Full_Name");
+        
+        // 2. Prepare Task Map for automated follow-up in 24 hours
+        taskMap = Map();
+        taskMap.put("Subject", "Follow Up with Lead: " + leadName);
+        
+        // Set Due Date to tomorrow
+        dueDate = zoho.currenttime.addDay(1).toString("yyyy-MM-dd");
+        taskMap.put("Due_Date", dueDate);
+        
+        taskMap.put("Status", "Not Started");
+        taskMap.put("Priority", "High");
+        taskMap.put("Description", "Automated Task: Please follow up with the inbound lead. Check their requested requirements in CRM notes.");
+        
+        // Associate the task with the Lead ID
+        whatIdMap = Map();
+        whatIdMap.put("id", leadId.toLong());
+        taskMap.put("$se_module", "Leads");
+        taskMap.put("What_Id", whatIdMap);
+        
+        // Assign task to the Lead Owner
+        taskMap.put("Owner", ownerId);
+        
+        // 3. Create the Task Record
+        taskResponse = zoho.crm.createRecord("Tasks", taskMap);
+        info "Task successfully created for owner " + leadOwner.get("name") + " | Task ID: " + taskResponse.get("id");
+    }
+}

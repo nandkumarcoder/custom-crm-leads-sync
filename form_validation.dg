@@ -1,0 +1,30 @@
+// Zoho Creator Form Validation Script
+// Executes: "On Submit" of a Lead Intake Form
+string validateFormInputs(string inputEmail, string inputPhone) {
+    
+    errorMessage = "";
+    
+    // 1. Email format regex check
+    emailRegex = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$";
+    if(!inputEmail.matches(emailRegex))
+    {
+        errorMessage = errorMessage + "Invalid email address format. Please check your spelling.\n";
+    }
+    
+    // 2. Phone number numeric and length check
+    cleanedPhone = inputPhone.replaceAll("[^0-9]", ""); // strip spaces, hyphens, plus signs
+    if(cleanedPhone.length() < 10 || cleanedPhone.length() > 15)
+    {
+        errorMessage = errorMessage + "Phone number must contain between 10 and 15 digits (excluding special characters).\n";
+    }
+    
+    // 3. Return result or error
+    if(errorMessage != "")
+    {
+        // Cancel submission inside Zoho Creator if error is returned
+        alert errorMessage;
+        cancel submit;
+    }
+    
+    return "Valid";
+}
